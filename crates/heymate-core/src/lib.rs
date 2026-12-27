@@ -307,6 +307,44 @@ mod tests {
         body: &'static str,
         stream: bool,
     ) -> (Result<String, String>, Vec<String>) {
+        mock_http(status, MockBody::Plain(body), stream).await
+    }
+
+    #[tokio::test]
+    async fn streams_across_split_crlf_and_utf8_chunks() {
+        let status = "200 OK\r\nContent-Type: text/event-stream";
+        let emoji = "🦀".as_bytes();
+        for complete in [true, false] {
+            let mut parts: Vec<&[u8]> = vec![
+                b"data: {\"choices\":[{\"delta\":{\"content\":\"Hi \"}}]}\r",
+                b"\n\r\ndata: {\"choices\":[{\"delta\":{\"content\":\"",
+                &emoji[..2],
+                &emoji[2..],
+                b"\"}}]}\r\n\r\n",
+            ];
+            if complete {
+                parts.push(b"data: [DONE]\r\n\r\n");
+            }
+            let (reply, chunks) = mock_http(status, MockBody::Chunked(parts), true).await;
+            assert_eq!(chunks, ["Hi ", "🦀"]);
+            if complete {
+                assert_eq!(reply.unwrap(), "Hi 🦀");
+            } else {
+                assert!(reply.unwrap_err().contains("Incomplete"));
+            }
+        }
+    }
+
+    enum MockBody {
+        Plain(&'static str),
+        Chunked(Vec<&'static [u8]>),
+    }
+
+    async fn mock_http(
+        status: &'static str,
+        body: MockBody,
+        stream: bool,
+    ) -> (Result<String, String>, Vec<String>) {
         use std::io::{BufRead, BufReader, Read, Write};
         let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let port = listener.local_addr().unwrap().port();
@@ -332,13 +370,29 @@ mod tests {
             assert_eq!(payload["model"], "test");
             assert_eq!(payload["stream"], stream);
             assert_eq!(payload["messages"][0]["content"], "hi");
-            write!(
-                socket,
-                "HTTP/1.1 {status}\r\nContent-Length: {}\r\n\r\n{}",
-                body.len(),
-                body
-            )
-            .unwrap();
+            match body {
+                MockBody::Plain(body) => write!(
+                    socket,
+                    "HTTP/1.1 {status}\r\nContent-Length: {}\r\n\r\n{}",
+                    body.len(),
+                    body
+                )
+                .unwrap(),
+                MockBody::Chunked(parts) => {
+                    // HTTP framing controls the boundaries independently of TCP buffering.
+                    write!(
+                        socket,
+                        "HTTP/1.1 {status}\r\nTransfer-Encoding: chunked\r\n\r\n"
+                    )
+                    .unwrap();
+                    for part in parts {
+                        write!(socket, "{:x}\r\n", part.len()).unwrap();
+                        socket.write_all(part).unwrap();
+                        socket.write_all(b"\r\n").unwrap();
+                    }
+                    socket.write_all(b"0\r\n\r\n").unwrap();
+                }
+            }
         });
         let messages = vec![ChatMessage {
             role: "user".into(),
