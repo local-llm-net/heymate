@@ -321,6 +321,42 @@ cd .. && npx tsc --noEmit
 
 ### Troubleshooting
 
+#### Offline dictation
+
+The native Windows preview uses the Windows default microphone and the bundled
+English Whisper models unless you switch to Windows dictation from the **⋮**
+menu. There is no separate device picker in HeyMate; choose the input in
+**Settings > System > Sound > Input** and check **Settings > Privacy & security
+> Microphone** has **Microphone access** and **Let desktop apps access your
+microphone** turned on.
+
+A quick synthetic check is to press **Talk** and say:
+
+> "The quick brown fox jumps over the lazy dog."
+
+Then compare the result with the message shown in the panel:
+
+| What the panel shows | Likely cause | What to check |
+| --- | --- | --- |
+| `Microphone unavailable: <details>` | Windows could not open the microphone. | Confirm the device is enabled in Sound settings and allowed under Microphone privacy; close apps that hold the microphone exclusively; try again. |
+| `Voice: No speech detected. Check the default microphone. Windows dictation is available in the menu.` | Too little sound reached the microphone, or it is muted/wrong. | Check the hardware mute switch and the input level meter in Sound settings; move closer and start speaking as soon as **Listening with Whisper…** appears. |
+| `No speech detected.` | The recording ended silently or the utterance was outside the captured speech. | Speak immediately after pressing **Talk**, end with a short pause, or press **Finish** as soon as you finish the phrase. An utterance ends after a 400 ms pause or 30 seconds. |
+| `Voice: Transcription timed out. Windows dictation is available in the menu.` | Local transcription took longer than 90 seconds. | Close heavy background apps and try the shorter **Fast Whisper** model first. |
+| `Voice: Whisper failed. Run Setup to repair voice files. Windows dictation is available in the menu.` | The `Voice` folder or model is missing or damaged. | Rerun `HeyMateSetup.exe` without `--verify` to repair the voice files, and check antivirus quarantine. Setup bundles both English Whisper models, Tiny Q5 (32 MB) and **Higher accuracy (Whisper Base)** (60 MB), and checks both in a temporary copy. `--verify` checks the bundled files and exits before installation, so it can't repair missing voice files. |
+
+The **⋮** menu switches between **Fast Whisper** (Tiny Q5, smaller and faster)
+and **Higher accuracy (Whisper Base)** (larger and slower, better for names,
+accents and noisy rooms). Its status line confirms the choice with `Whisper
+Base selected` or `Fast Whisper selected`; **Use Windows dictation instead of
+Whisper** switches to the Windows speech recognizer for the session and shows
+`Windows dictation selected` or `Offline Whisper (English) selected`.
+
+To report a problem, open the [test report
+form](https://github.com/local-llm-net/heymate/issues/new?template=test_report.yml).
+Use the synthetic phrase above and disposable windows, and leave out real
+clipboard contents, chat history, API keys and personal screenshots. The steps
+and table above carry no screenshots so screen readers can follow them as text.
+
 **Linux: `glib-2.0` or similar system library not found**
 ```bash
 # Make sure all GTK development packages are installed
