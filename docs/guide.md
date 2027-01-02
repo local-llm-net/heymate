@@ -37,6 +37,24 @@ or 30 seconds. Press **Finish** to end it earlier or **Stop** to discard it.
 Audio travels through memory to the local decoder. Use the menu to switch
 to Windows dictation for the session if a desktop recognizer is installed.
 
+### When a shortcut is unavailable
+
+Windows gives a global shortcut to one program at a time. If another program already
+uses one of HeyMate's shortcuts, HeyMate still starts, but that shortcut does nothing in it.
+
+| Shortcut | What HeyMate shows | What to use instead |
+| --- | --- | --- |
+| **Ctrl + Alt + Space** (show or collapse) | The welcome screen, which you see before the first message, reads "Ctrl + Alt + Space unavailable". | Click the green tray icon, or right-click it and choose **Open HeyMate**, **Compact mode** or **Hide in tray**. |
+| **Ctrl + Alt + .** (stop) | Nothing at startup. When you review a desktop command, the status reads "Use Stop to interrupt." instead of naming the shortcut. | Click **Stop** in the panel, press **Escape** while the panel has focus, or right-click the tray icon and choose **Stop**. |
+
+If the tray icon is not visible, open the hidden icons with the arrow in the taskbar.
+
+HeyMate asks for the shortcuts only when it starts. To get one back:
+
+1. Close the other program, or change its shortcut.
+2. Right-click the tray icon and choose **Quit HeyMate**. **X** only hides the app.
+3. Start HeyMate again.
+
 ### Windows desktop controls
 
 Send a supported command, check the target and steps, then choose **Run actions**.
